@@ -4,10 +4,10 @@
     "rol": 1
   },
   "embarcaciones": [
-    { "nombre": "Pacífico Express", "imo": "IMO9312456", "fechaDias": -400, "capacidad": "4.500 TEU", "tipo": "contenedor", "estado": "en-puerto" },
-    { "nombre": "Bahía Solano", "imo": "IMO9420781", "fechaDias": -900, "capacidad": "32.000 t", "tipo": "granel", "estado": "en-ruta" },
-    { "nombre": "Tumaco Star", "imo": "IMO9187634", "fechaDias": -1500, "capacidad": "12.000 t", "tipo": "general", "estado": "en-transito" },
-    { "nombre": "Buenaventura I", "imo": "IMO9555012", "fechaDias": -200, "capacidad": "18.000 m³", "tipo": "cisterna", "estado": "pendiente" }
+    { "nombre": "Pacífico Express", "imo": "IMO9312456", "fechaDias": -2, "capacidad": "4.500 TEU", "tipo": "contenedor", "estado": "en-puerto" },
+    { "nombre": "Bahía Solano", "imo": "IMO9420781", "fechaDias": 3, "capacidad": "32.000 t", "tipo": "granel", "estado": "en-ruta" },
+    { "nombre": "Tumaco Star", "imo": "IMO9187634", "fechaDias": 6, "capacidad": "12.000 t", "tipo": "general", "estado": "en-transito" },
+    { "nombre": "Buenaventura I", "imo": "IMO9555012", "fechaDias": 12, "capacidad": "18.000 m³", "tipo": "cisterna", "estado": "pendiente" }
   ],
   "rutas": [
     { "idRuta": "RT-001", "nombre": "Buenaventura - Callao", "origen": "Buenaventura", "paisOrigen": "Colombia", "estadoOrigen": "Valle del Cauca", "destino": "Callao", "paisDestino": "Perú", "estadoDestino": "Lima", "distancia": 1850, "duracion": "4 días", "tipo": "internacional", "estado": "activa", "viajesAnio": 48 },

@@ -20,6 +20,7 @@ const iniciarSesion = async (res, user) => {
       nombre: user.nombre,
       email: user.email,
       rol: getRoleName(user.rol),
+      esDemo: Boolean(DEMO_EMAIL) && user.email === DEMO_EMAIL,
     },
   });
 };
@@ -91,6 +92,7 @@ export const verifyToken = async (req, res) => {
         nombre: user.nombre,
         email: user.email,
         rol: getRoleName(user.rol), 
+        esDemo: Boolean(DEMO_EMAIL) && user.email === DEMO_EMAIL,
       },
     });
   } catch (error) {

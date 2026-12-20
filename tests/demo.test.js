@@ -73,6 +73,7 @@ describe("Seed de datos de demostración", () => {
     await sembrarDemo({ ...DEMO, password: "otra-clave-demo" });
     const res = await request(app).post("/api/auth/login").send({ email: DEMO.email, password: "otra-clave-demo" });
     expect(res.status).toBe(200);
+    expect(res.body.user.esDemo).toBe(true);
   });
 });
 
@@ -80,7 +81,7 @@ describe("Cuenta demo", () => {
   test("entra sin enviar credenciales y es admin", async () => {
     const res = await request(app).post("/api/auth/login-demo");
     expect(res.status).toBe(200);
-    expect(res.body.user).toMatchObject({ email: DEMO.email, rol: "admin" });
+    expect(res.body.user).toMatchObject({ email: DEMO.email, rol: "admin", esDemo: true });
   });
 
   test("ve el dashboard con datos", async () => {
