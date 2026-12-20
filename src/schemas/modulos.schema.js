@@ -13,11 +13,6 @@ import {
   email,
 } from "./comunes.js";
 
-// Cada esquema lista los únicos campos que el cliente puede escribir.
-// Los demás (usuarioId, createdAt, _id, ...) se descartan al validar.
-// No se usan .default(): los valores por defecto los pone el modelo al crear,
-// así un PUT o PATCH que no envía un campo no lo sobrescribe.
-
 export const tareaSchema = z.object({
   titulo: textoRequerido(100, "El título"),
   descripcion: textoOpcional(500, "La descripción"),
@@ -109,9 +104,7 @@ export const personalSchema = z.object({
   tipoDocumento: numeroEnLista([1, 2, 3, 4], "El tipo de documento"),
   numeroDocumento: textoRequerido(30, "El número de documento"),
   estado: enumOpcional(["activo", "inactivo"], "El estado"),
-  // Rol del usuario de sistema asociado: 1 admin, 2 empleado, 3 cliente.
   rol: numeroEnListaOpcional([1, 2, 3], "El rol"),
 });
 
-// PUT y PATCH aceptan cualquier subconjunto de los campos.
 export const parcial = (schema) => schema.partial();

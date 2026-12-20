@@ -7,8 +7,6 @@ import Personal from "../models/Personal.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { ROLES } from "../libs/roles.js";
 
-// Un usuario que no es admin solo ve los embarques que supervisa (si tiene ficha
-// de personal) o los que están a su nombre.
 const filtroEmbarquesPropios = async (user) => {
   const personal = await Personal.findOne({ usuarioId: user._id }).select("_id");
   return personal ? { supervisorId: personal._id } : { usuarioId: user._id };

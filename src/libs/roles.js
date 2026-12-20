@@ -1,4 +1,3 @@
-// Los roles se guardan como número en User.rol (ver modelo Role e initialSetup).
 export const ROLES = Object.freeze({
   ADMIN: "admin",
   EMPLEADO: "empleado",

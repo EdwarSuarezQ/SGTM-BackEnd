@@ -1,12 +1,14 @@
-// Migration script to convert Tarea.asignado (String) to Tarea.asignadoId (ObjectId)
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 
 dotenv.config();
 
-const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017/sgtm-crud';
+const MONGO_URI = process.env.MONGO_URI;
+if (!MONGO_URI) {
+  console.error('Falta MONGO_URI en el .env');
+  process.exit(1);
+}
 
-// Define schemas
 const personalSchema = new mongoose.Schema({
   nombre: String,
   email: String,
@@ -35,11 +37,9 @@ async function migrateTareas() {
     await mongoose.connect(MONGO_URI);
     console.log('✅ Conectado a MongoDB');
 
-    // Get all personal records
     const personalRecords = await Personal.find({});
     console.log(`📋 Encontrados ${personalRecords.length} registros de personal`);
 
-    // Create a map of nombre -> _id
     const personalMap = {};
     personalRecords.forEach(p => {
       personalMap[p.nombre.toLowerCase().trim()] = p._id;
@@ -47,7 +47,6 @@ async function migrateTareas() {
 
     console.log('📊 Mapa de personal:', personalMap);
 
-    // Get all tareas
     const tareas = await Tarea.find({});
     console.log(`📋 Encontradas ${tareas.length} tareas para migrar`);
 
@@ -56,7 +55,6 @@ async function migrateTareas() {
     let alreadyMigrated = 0;
 
     for (const tarea of tareas) {
-      // Skip if already has asignadoId
       if (tarea.asignadoId) {
         console.log(`⏭️  Tarea "${tarea.titulo}" ya tiene asignadoId, saltando...`);
         alreadyMigrated++;
@@ -102,7 +100,6 @@ async function migrateTareas() {
   }
 }
 
-// Run migration
 migrateTareas()
   .then(() => {
     console.log('\n✅ Migración completada exitosamente');

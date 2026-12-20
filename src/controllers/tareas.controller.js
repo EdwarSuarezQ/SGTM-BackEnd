@@ -3,7 +3,6 @@ import Personal from "../models/Personal.js";
 import { ROLES } from "../libs/roles.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 
-// Un empleado solo ve las tareas asignadas a su ficha de personal.
 const filtroTareasPropias = async (user) => {
   const personal = await Personal.findOne({ usuarioId: user._id }).select("_id");
   return { asignadoId: personal ? personal._id : null };
@@ -109,8 +108,6 @@ export const getTarea = async (req, res, next) => {
   }
 };
 
-// PUT y PATCH: el admin edita cualquier campo; un empleado solo cambia el estado
-// de una tarea que tenga asignada.
 const actualizarTarea = (mensaje) => async (req, res, next) => {
   try {
     const tarea = await buscarTareaVisible(req);

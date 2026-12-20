@@ -1,6 +1,5 @@
 import { z } from "zod";
 
-// "" y null del formulario se tratan como "no enviado".
 const vacioAIndefinido = (v) => (v === "" || v === null ? undefined : v);
 
 export const texto = (max, nombre) =>

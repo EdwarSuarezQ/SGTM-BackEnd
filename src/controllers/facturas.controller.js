@@ -2,7 +2,6 @@ import Factura from "../models/Factura.js";
 import { escapeRegex } from "../utils/escapeRegex.js";
 import { ROLES } from "../libs/roles.js";
 
-// Las facturas de otros usuarios solo las ve el admin.
 const filtroFacturasPropias = (user) =>
   user.rol === ROLES.ADMIN ? {} : { usuarioId: user._id };
 

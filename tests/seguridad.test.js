@@ -263,3 +263,33 @@ describe("Entradas maliciosas", () => {
     expect(res.body.success).toBe(false);
   });
 });
+
+describe("Robustez", () => {
+  test("/api/health responde sin token y comprueba la base", async () => {
+    const res = await request(app).get("/api/health");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ status: "ok", db: "ok" });
+  });
+
+  test("helmet añade cabeceras de seguridad", async () => {
+    const res = await request(app).get("/api/health");
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+    expect(res.headers["x-powered-by"]).toBeUndefined();
+  });
+
+  test("un origen no autorizado no recibe cabeceras CORS", async () => {
+    const res = await request(app).get("/api/health").set("Origin", "https://sitio-ajeno.com");
+    expect(res.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+
+  test("el login se bloquea tras demasiados intentos", async () => {
+    let ultima;
+    for (let i = 0; i < 11; i++) {
+      ultima = await request(app)
+        .post("/api/auth/login")
+        .send({ email: "admin@sgtm.com", password: "incorrecta" });
+    }
+    expect(ultima.status).toBe(429);
+    expect(ultima.body.success).toBe(false);
+  });
+});

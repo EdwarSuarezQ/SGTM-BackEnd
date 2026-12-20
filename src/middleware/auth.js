@@ -33,7 +33,6 @@ export const protect = async (req, res, next) => {
   }
 };
 
-// Uso en rutas: authorize("admin") o authorize("admin", "empleado").
 export const authorize = (...roles) => (req, res, next) => {
   if (!req.user || !roles.includes(req.user.rol)) {
     return next(new ErrorResponse("No tienes permiso para realizar esta acción", 403));

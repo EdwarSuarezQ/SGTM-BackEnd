@@ -1,25 +1,22 @@
 import dotenv from "dotenv";
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
-const requiredEnvVars = ['MONGO_URI', 'JWT_SECRET'];
-const missingEnvVars = requiredEnvVars.filter(varName => !process.env[varName]);
+const requeridas = ["MONGO_URI", "JWT_SECRET"];
+const faltantes = requeridas.filter((nombre) => !process.env[nombre]);
 
-if (missingEnvVars.length > 0) {
-  console.error('❌ Error: Missing required environment variables:');
-  missingEnvVars.forEach(varName => {
-    console.error(`   - ${varName}`);
-  });
-  console.error('\nPlease check your .env file and ensure all required variables are set.');
-  console.error('See .env.example for reference.\n');
+if (faltantes.length > 0) {
+  console.error(
+    `Faltan variables de entorno: ${faltantes.join(", ")}. Revisa tu .env (ver .env.example).`
+  );
   process.exit(1);
 }
 
 export const config = {
   port: process.env.PORT || 4000,
   mongoUri: process.env.MONGO_URI,
-  corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
-  nodeEnv: process.env.NODE_ENV || 'development',
+  corsOrigin: process.env.CORS_ORIGIN || "",
+  nodeEnv: process.env.NODE_ENV || "development",
 };
 
 export const JWT_SECRET = process.env.JWT_SECRET;

@@ -16,7 +16,6 @@ import {
 
 const router = express.Router();
 
-// No hay registro público: los usuarios se crean al dar de alta personal (solo admin).
 router.post("/login", validateSchema(loginSchema), login);
 router.post("/logout", logout);
 router.get("/verify-token", verifyToken);

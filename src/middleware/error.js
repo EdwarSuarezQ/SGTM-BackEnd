@@ -1,7 +1,5 @@
 import { config } from "../config.js";
 
-// Manejador único de errores: traduce los errores conocidos a respuestas 4xx
-// y nunca devuelve detalles internos al cliente.
 const errorHandler = (err, req, res, next) => {
   if (res.headersSent) return next(err);
 

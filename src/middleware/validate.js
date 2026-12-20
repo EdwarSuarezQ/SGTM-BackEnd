@@ -1,5 +1,3 @@
-// Valida req.body con un esquema Zod y lo reemplaza por los datos ya validados,
-// así los controladores solo reciben los campos permitidos.
 export const validateSchema = (schema) => (req, res, next) => {
   const resultado = schema.safeParse(req.body ?? {});
   if (!resultado.success) {
