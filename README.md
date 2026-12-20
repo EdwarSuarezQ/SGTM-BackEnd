@@ -1,154 +1,124 @@
-# SGTM-CRUD Backend
+# SGTM · Backend
 
-API REST para el sistema de gestión de transporte marítimo.
+[![CI](https://github.com/EdwarSuarezQ/SGTM-BackEnd/actions/workflows/ci.yml/badge.svg)](https://github.com/EdwarSuarezQ/SGTM-BackEnd/actions/workflows/ci.yml)
+![Node.js](https://img.shields.io/badge/Node.js-22-339933?logo=nodedotjs&logoColor=white)
+![Express](https://img.shields.io/badge/Express-4-000000?logo=express&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose_8-47A248?logo=mongodb&logoColor=white)
+![Render](https://img.shields.io/badge/Deploy-Render-46E3B7?logo=render&logoColor=black)
 
----
+API REST del **Sistema de Gestión de Transporte Marítimo (SGTM)**. Administra embarcaciones, rutas, embarques, almacenes, personal, facturas y tareas de un puerto, con permisos distintos para administradores, empleados y clientes.
 
-## � Requisitos Previos
+**[Ver la aplicación en vivo](https://sgtm.vercel.app)** · Pulsa **Entrar como demo** para probarla sin registrarte.
 
-### 1. Node.js (v18 o superior)
-
-**Verificar:**
-```bash
-node --version
-npm --version
-```
-
-**Instalar:**
-- Descarga desde [https://nodejs.org/](https://nodejs.org/) (versión LTS)
-
-### 2. MongoDB
-
-**Opción A: MongoDB Atlas (Gratis en la nube)**
-- Crea una cuenta en [MongoDB Atlas](https://www.mongodb.com/cloud/atlas/register)
-- Obtén tu URI de conexión
-
-**Opción B: MongoDB Local**
-- **Windows:** Descarga desde [MongoDB Community](https://www.mongodb.com/try/download/community)
-- **Linux:** `sudo apt-get install -y mongodb-org`
-- **macOS:** `brew install mongodb-community`
-
-**Verificar:**
-```bash
-mongosh
-```
+Interfaz: [SGTM-FrontEnd](https://github.com/EdwarSuarezQ/SGTM-FrontEnd-)
 
 ---
 
-## �🛠️ Tecnologías Utilizadas
+## Funcionalidades
 
-| Tecnología | Versión | Propósito |
-|------------|---------|-----------|
-| **Node.js** | v18+ | Runtime de JavaScript |
-| **Express** | ^4.21.2 | Framework web |
-| **MongoDB** | - | Base de datos NoSQL |
-| **Mongoose** | ^8.0.0 | ODM para MongoDB |
-| **JWT** | ^9.0.2 | Autenticación |
-| **Bcryptjs** | ^2.4.3 | Encriptación de contraseñas |
-| **Zod** | ^4.1.12 | Validación de esquemas |
-| **Express Validator** | ^7.3.0 | Validación de datos |
-| **Cookie Parser** | ^1.4.7 | Manejo de cookies |
-| **CORS** | ^2.8.5 | Control de acceso |
-| **Morgan** | ^1.10.1 | Logger HTTP |
-| **Dotenv** | ^16.6.1 | Variables de entorno |
-| **Nodemon** | ^3.0.1 | Auto-reinicio (dev) |
+- **Autenticación con JWT** en cookie `httpOnly` y en cabecera `Authorization`.
+- **Tres roles** con permisos revisados en cada ruta:
+
+  | Módulo | Administrador | Empleado | Cliente |
+  |---|---|---|---|
+  | Tareas | Todo | Ver y actualizar las suyas | — |
+  | Embarques y facturas | Todo | Ver | Ver |
+  | Rutas, embarcaciones y almacenes | Todo | Ver | — |
+  | Personal, usuarios, estadísticas y exportación | Todo | — | — |
+
+- **CRUD completo** con paginación, búsqueda y filtros en los siete módulos.
+- **Estadísticas** para el panel y **exportación** de datos.
+- **Cuenta demo de solo lectura:** `POST /api/auth/login-demo` entra sin pedir credenciales al visitante. Cualquier intento de modificar datos con ella devuelve 403.
+- **Seguridad:** `helmet`, `compression`, límite de intentos en el login, validación con Zod y CORS restringido a los orígenes configurados.
+- **`GET /api/health`** comprueba la conexión con la base de datos, para monitores como UptimeRobot.
+
+## Tecnologías
+
+| Área | Herramientas |
+|---|---|
+| Servidor | Node.js 22, Express 4 |
+| Base de datos | MongoDB Atlas, Mongoose 8 |
+| Autenticación | jsonwebtoken, bcryptjs, cookie-parser |
+| Validación | Zod 4 |
+| Seguridad | helmet, express-rate-limit, cors |
+| Pruebas | Jest, Supertest, mongodb-memory-server |
+| CI / despliegue | GitHub Actions, Render |
 
 ---
 
-## 🚀 Instalación
+## Instalación local
 
-### 1. Navega a la carpeta del backend
-
-```bash
-cd backend
-```
-
-### 2. Instala las dependencias
+Requisitos: Node.js 22 o superior y una base de MongoDB (local o Atlas).
 
 ```bash
+git clone https://github.com/EdwarSuarezQ/SGTM-BackEnd.git
+cd SGTM-BackEnd
 npm install
-```
-
-### 3. Configura las variables de entorno
-
-Crea un archivo `.env` en la carpeta `backend/`:
-
-```env
-PORT=4000
-MONGODB_URI=mongodb://localhost:27017/sgtm-crud
-TOKEN_SECRET=tu_clave_secreta_aqui
-FRONTEND_URL=http://localhost:5173
-```
-
-**Nota:** Si usas MongoDB Atlas, reemplaza `MONGODB_URI` con tu URI de conexión.
-
-### 4. Inicia el servidor
-
-```bash
-# Modo desarrollo (con auto-reinicio)
+cp .env.example .env
+npm run seed
 npm run dev
-
-# Modo producción
-npm start
 ```
 
----
+### Variables de entorno
 
-## 📡 Endpoints de la API
+Todas están documentadas en [`.env.example`](.env.example).
 
-### Autenticación (`/api/auth`)
-- `POST /api/auth/register` - Registrar usuario
-- `POST /api/auth/login` - Iniciar sesión
-- `POST /api/auth/logout` - Cerrar sesión
-- `GET /api/auth/verify` - Verificar token
-- `GET /api/auth/profile` - Obtener perfil
-- `PUT /api/auth/profile` - Actualizar perfil
+| Variable | Descripción |
+|---|---|
+| `PORT` | Puerto del servidor |
+| `MONGO_URI` | Conexión a MongoDB, incluido el nombre de la base |
+| `JWT_SECRET` | Clave para firmar los tokens |
+| `JWT_EXPIRE` | Duración de la sesión |
+| `CORS_ORIGIN` | URL del frontend; si son varias, sepáralas con comas |
+| `NODE_ENV` | `development`, `production` o `test` |
+| `DEMO_EMAIL` / `DEMO_PASSWORD` | Datos de la cuenta demo que crea `npm run seed` |
 
-### Recursos (CRUD Completo)
-Todos los recursos tienen: `GET`, `GET/:id`, `POST`, `PUT/:id`, `DELETE/:id`
+### Scripts
 
-- `/api/tareas` - Gestión de tareas
-- `/api/embarques` - Gestión de embarques
-- `/api/rutas` - Gestión de rutas
-- `/api/personal` - Gestión de personal
-- `/api/almacen` - Gestión de almacenes
-- `/api/embarcaciones` - Gestión de embarcaciones
-- `/api/facturas` - Gestión de facturas
+| Comando | Qué hace |
+|---|---|
+| `npm run dev` | Inicia el servidor y lo reinicia al guardar cambios |
+| `npm start` | Inicia el servidor en modo producción |
+| `npm run seed` | Crea la cuenta demo y datos de ejemplo en todos los módulos (no borra los existentes) |
+| `npm test` | Ejecuta las pruebas con una base de datos en memoria |
 
-### Otros
-- `GET /api/estadisticas` - Estadísticas generales
-- `GET /api/export/:recurso` - Exportar datos
+GitHub Actions ejecuta `npm test` en cada push y pull request.
 
----
+## Endpoints
 
-## 📂 Estructura del Proyecto
+| Ruta | Descripción |
+|---|---|
+| `GET /api/health` | Estado del servidor y de la base de datos |
+| `POST /api/auth/login` · `login-demo` · `logout` | Sesión |
+| `GET /api/auth/verify-token` | Comprueba la sesión actual |
+| `PUT /api/auth/profile` · `change-password` | Perfil del usuario |
+| `/api/tareas`, `/api/embarques`, `/api/rutas`, `/api/embarcaciones`, `/api/almacen`, `/api/personal`, `/api/facturas` | `GET` (lista y detalle), `POST`, `PUT /:id`, `DELETE /:id` |
+| `/api/users` | Gestión de usuarios (solo administrador) |
+| `/api/estadisticas` | Datos del panel y de estadísticas |
+| `GET /api/export/:recurso` | Exportación de un módulo (solo administrador) |
+
+## Estructura
 
 ```
-backend/
-├── src/
-│   ├── controllers/      # Lógica de negocio
-│   ├── models/           # Modelos de MongoDB
-│   ├── routes/           # Rutas de la API
-│   ├── middleware/       # Autenticación y validación
-│   ├── schemas/          # Esquemas de validación Zod
-│   ├── db.js             # Configuración de MongoDB
-│   ├── app.js            # Configuración de Express
-│   └── index.js          # Punto de entrada
-├── .env                  # Variables de entorno
-└── package.json          # Dependencias
+src/
+├── controllers/   # Lógica de cada módulo
+├── data/          # Datos de ejemplo para el seed (JSON)
+├── libs/          # Roles, tokens JWT, configuración inicial y carga de datos demo
+├── middleware/    # Autenticación, permisos, validación y manejo de errores
+├── models/        # Modelos de Mongoose
+├── routes/        # Rutas de la API
+├── schemas/       # Esquemas de Zod
+├── utils/         # Respuestas de error y búsqueda segura
+├── app.js         # Configuración de Express
+├── config.js      # Lectura de variables de entorno
+├── db.js          # Conexión a MongoDB
+├── index.js       # Punto de entrada
+└── seed.js        # Script de datos de ejemplo
+tests/             # Pruebas de seguridad, permisos y cuenta demo
 ```
 
----
+## Autor
 
-## ❓ Solución de Problemas
-
-| Error | Solución |
-|-------|----------|
-| "Cannot find module" | `rm -rf node_modules && npm install` |
-| "EADDRINUSE" | Cambia el `PORT` en `.env` |
-| "MongooseServerSelectionError" | Verifica que MongoDB esté corriendo |
-| "JWT must be provided" | Verifica `TOKEN_SECRET` y `FRONTEND_URL` en `.env` |
-
---------------------------------
+**Edwar Suárez** · [GitHub](https://github.com/EdwarSuarezQ)
 
 [Ver](https://sgtm.vercel.app)
