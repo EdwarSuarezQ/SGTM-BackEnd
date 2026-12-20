@@ -2,44 +2,48 @@ import User from "../models/User.js";
 import { createAccessToken, verifyToken as verifyJWT } from "../libs/jwt.js";
 import ErrorResponse from "../utils/errorResponse.js";
 import { getRoleName } from "../libs/roles.js";
+import { DEMO_EMAIL } from "../config.js";
+
+const iniciarSesion = async (res, user) => {
+  const token = await createAccessToken({ id: user._id });
+  res.cookie("token", token, {
+    expires: new Date(Date.now() + 12 * 60 * 60 * 1000),
+    httpOnly: true,
+    secure: true,
+    sameSite: "none",
+  });
+  res.status(200).json({
+    success: true,
+    token,
+    user: {
+      _id: user._id,
+      nombre: user.nombre,
+      email: user.email,
+      rol: getRoleName(user.rol),
+    },
+  });
+};
 
 export const login = async (req, res, next) => {
   try {
     const { email, password } = req.body;
-
-    if (!email || !password) {
-      return next(
-        new ErrorResponse("Por favor ingresa correo y contraseña", 400)
-      );
-    }
-
     const user = await User.findOne({ email }).select("+password");
+    if (!user || !(await user.matchPassword(password))) {
+      return next(new ErrorResponse("Credenciales inválidas", 401));
+    }
+    await iniciarSesion(res, user);
+  } catch (err) {
+    next(err);
+  }
+};
+
+export const loginDemo = async (req, res, next) => {
+  try {
+    const user = DEMO_EMAIL ? await User.findOne({ email: DEMO_EMAIL }) : null;
     if (!user) {
-      return next(new ErrorResponse("Credenciales inválidas", 401));
+      return next(new ErrorResponse("La cuenta demo no está disponible.", 404));
     }
-
-    const isMatch = await user.matchPassword(password);
-    if (!isMatch) {
-      return next(new ErrorResponse("Credenciales inválidas", 401));
-    }
-
-    const token = await createAccessToken({ id: user._id });
-    res.cookie("token", token, {
-      expires: new Date(Date.now() + 12 * 60 * 60 * 1000), 
-      httpOnly: true,
-      secure: true,
-      sameSite: "none",
-    });
-    res.status(200).json({
-      success: true,
-      token: token,
-      user: {
-        _id: user._id,
-        nombre: user.nombre,
-        email: user.email,
-        rol: getRoleName(user.rol),
-      },
-    });
+    await iniciarSesion(res, user);
   } catch (err) {
     next(err);
   }

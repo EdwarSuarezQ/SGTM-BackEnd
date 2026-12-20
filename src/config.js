@@ -21,6 +21,7 @@ export const config = {
 
 export const JWT_SECRET = process.env.JWT_SECRET;
 export const JWT_EXPIRE = process.env.JWT_EXPIRE || "12h";
+export const DEMO_EMAIL = process.env.DEMO_EMAIL;
 
 export default {
   ...config,

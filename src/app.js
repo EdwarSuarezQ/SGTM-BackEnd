@@ -66,7 +66,7 @@ const limiteLogin = rateLimit({
   },
 });
 
-app.use("/api/auth/login", limiteLogin);
+app.use(["/api/auth/login", "/api/auth/login-demo"], limiteLogin);
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
 app.use("/api/tareas", tareasRoutes);

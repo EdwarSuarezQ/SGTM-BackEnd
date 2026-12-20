@@ -1,6 +1,7 @@
 import express from "express";
 import {
   login,
+  loginDemo,
   verifyToken,
   logout,
   updateProfile,
@@ -17,6 +18,7 @@ import {
 const router = express.Router();
 
 router.post("/login", validateSchema(loginSchema), login);
+router.post("/login-demo", loginDemo);
 router.post("/logout", logout);
 router.get("/verify-token", verifyToken);
 router.put("/profile", protect, validateSchema(updateProfileSchema), updateProfile);

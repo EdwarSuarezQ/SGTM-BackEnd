@@ -1,0 +1,54 @@
+{
+  "usuario": {
+    "nombre": "Usuario Demo",
+    "rol": 1
+  },
+  "embarcaciones": [
+    { "nombre": "Pacífico Express", "imo": "IMO9312456", "fechaDias": -400, "capacidad": "4.500 TEU", "tipo": "contenedor", "estado": "en-puerto" },
+    { "nombre": "Bahía Solano", "imo": "IMO9420781", "fechaDias": -900, "capacidad": "32.000 t", "tipo": "granel", "estado": "en-ruta" },
+    { "nombre": "Tumaco Star", "imo": "IMO9187634", "fechaDias": -1500, "capacidad": "12.000 t", "tipo": "general", "estado": "en-transito" },
+    { "nombre": "Buenaventura I", "imo": "IMO9555012", "fechaDias": -200, "capacidad": "18.000 m³", "tipo": "cisterna", "estado": "pendiente" }
+  ],
+  "rutas": [
+    { "idRuta": "RT-001", "nombre": "Buenaventura - Callao", "origen": "Buenaventura", "paisOrigen": "Colombia", "estadoOrigen": "Valle del Cauca", "destino": "Callao", "paisDestino": "Perú", "estadoDestino": "Lima", "distancia": 1850, "duracion": "4 días", "tipo": "internacional", "estado": "activa", "viajesAnio": 48 },
+    { "idRuta": "RT-002", "nombre": "Buenaventura - Manzanillo", "origen": "Buenaventura", "paisOrigen": "Colombia", "estadoOrigen": "Valle del Cauca", "destino": "Manzanillo", "paisDestino": "México", "estadoDestino": "Colima", "distancia": 3900, "duracion": "8 días", "tipo": "internacional", "estado": "activa", "viajesAnio": 26 },
+    { "idRuta": "RT-003", "nombre": "Buenaventura - Tumaco", "origen": "Buenaventura", "paisOrigen": "Colombia", "estadoOrigen": "Valle del Cauca", "destino": "Tumaco", "paisDestino": "Colombia", "estadoDestino": "Nariño", "distancia": 410, "duracion": "1 día", "tipo": "costera", "estado": "activa", "viajesAnio": 96 },
+    { "idRuta": "RT-004", "nombre": "Buenaventura - Guayaquil", "origen": "Buenaventura", "paisOrigen": "Colombia", "estadoOrigen": "Valle del Cauca", "destino": "Guayaquil", "paisDestino": "Ecuador", "estadoDestino": "Guayas", "distancia": 980, "duracion": "2 días", "tipo": "regional", "estado": "pendiente", "viajesAnio": 12 }
+  ],
+  "almacenes": [
+    { "nombre": "Patio de Contenedores A", "ubicacion": "Muelle 2, Buenaventura", "capacidad": 1200, "ocupacion": 78, "estado": "operativo", "mantenimientoDias": 45 },
+    { "nombre": "Bodega Refrigerada", "ubicacion": "Zona Franca, Buenaventura", "capacidad": 300, "ocupacion": 52, "estado": "operativo", "mantenimientoDias": 12 },
+    { "nombre": "Bodega de Granel", "ubicacion": "Muelle 5, Buenaventura", "capacidad": 5000, "ocupacion": 35, "estado": "mantenimiento", "mantenimientoDias": 3 }
+  ],
+  "personal": [
+    { "nombre": "Laura Mosquera", "email": "laura.mosquera@sgtm-demo.com", "puesto": "Jefa de operaciones", "departamento": "Operaciones", "tipoDocumento": 1, "numeroDocumento": "DEMO-1001", "estado": "activo" },
+    { "nombre": "Andrés Valencia", "email": "andres.valencia@sgtm-demo.com", "puesto": "Supervisor de muelle", "departamento": "Operaciones", "tipoDocumento": 1, "numeroDocumento": "DEMO-1002", "estado": "activo" },
+    { "nombre": "Yuliana Riascos", "email": "yuliana.riascos@sgtm-demo.com", "puesto": "Analista de aduanas", "departamento": "Aduanas", "tipoDocumento": 1, "numeroDocumento": "DEMO-1003", "estado": "activo" },
+    { "nombre": "Carlos Angulo", "email": "carlos.angulo@sgtm-demo.com", "puesto": "Coordinador de bodega", "departamento": "Logística", "tipoDocumento": 1, "numeroDocumento": "DEMO-1004", "estado": "activo" },
+    { "nombre": "Marta Caicedo", "email": "marta.caicedo@sgtm-demo.com", "puesto": "Auxiliar contable", "departamento": "Finanzas", "tipoDocumento": 3, "numeroDocumento": "DEMO-1005", "estado": "inactivo" }
+  ],
+  "embarques": [
+    { "numeroGuia": "DEMO-GU-001", "cliente": "Café del Pacífico S.A.S.", "origen": "Buenaventura", "destino": "Callao", "embarcacion": "Pacífico Express", "ruta": "RT-001", "almacen": "Patio de Contenedores A", "supervisor": "DEMO-1002", "salidaDias": -6, "llegadaDias": -2, "estado": "entregado", "tipoCarga": "seco", "peso": 18000, "volumen": 66, "valorDeclarado": 85000000 },
+    { "numeroGuia": "DEMO-GU-002", "cliente": "Frutas Tropicales del Valle", "origen": "Buenaventura", "destino": "Manzanillo", "embarcacion": "Pacífico Express", "ruta": "RT-002", "almacen": "Bodega Refrigerada", "supervisor": "DEMO-1002", "salidaDias": -3, "llegadaDias": 5, "estado": "en-transito", "tipoCarga": "refrigerado", "peso": 9500, "volumen": 40, "valorDeclarado": 62000000 },
+    { "numeroGuia": "DEMO-GU-003", "cliente": "Carbones de Occidente", "origen": "Buenaventura", "destino": "Guayaquil", "embarcacion": "Bahía Solano", "ruta": "RT-004", "almacen": "Bodega de Granel", "supervisor": "DEMO-1001", "salidaDias": -1, "llegadaDias": 1, "estado": "en-aduana", "tipoCarga": "seco", "peso": 30000, "volumen": 120, "valorDeclarado": 140000000 },
+    { "numeroGuia": "DEMO-GU-004", "cliente": "Químicos Andinos", "origen": "Buenaventura", "destino": "Tumaco", "embarcacion": "Buenaventura I", "ruta": "RT-003", "almacen": "Patio de Contenedores A", "supervisor": "DEMO-1001", "salidaDias": 2, "llegadaDias": 3, "estado": "pendiente", "tipoCarga": "peligroso", "peso": 12000, "volumen": 15, "valorDeclarado": 48000000 },
+    { "numeroGuia": "DEMO-GU-005", "cliente": "Maderas del Chocó", "origen": "Buenaventura", "destino": "Callao", "embarcacion": "Tumaco Star", "ruta": "RT-001", "almacen": "Bodega de Granel", "supervisor": "DEMO-1004", "salidaDias": -10, "llegadaDias": -4, "estado": "retrasado", "tipoCarga": "sobredimensionado", "peso": 22000, "volumen": 210, "valorDeclarado": 37000000 },
+    { "numeroGuia": "DEMO-GU-006", "cliente": "Pesquera Bahía Málaga", "origen": "Buenaventura", "destino": "Manzanillo", "embarcacion": "Pacífico Express", "ruta": "RT-002", "almacen": "Bodega Refrigerada", "supervisor": "DEMO-1002", "salidaDias": 7, "llegadaDias": 15, "estado": "pendiente", "tipoCarga": "perecedero", "peso": 7000, "volumen": 28, "valorDeclarado": 54000000 }
+  ],
+  "facturas": [
+    { "idFactura": "DEMO-FAC-001", "cliente": "Café del Pacífico S.A.S.", "embarque": "DEMO-GU-001", "emisionDias": -6, "vencimientoDias": 24, "monto": 12500000, "estado": "pagada", "concepto": "Flete marítimo Buenaventura - Callao" },
+    { "idFactura": "DEMO-FAC-002", "cliente": "Frutas Tropicales del Valle", "embarque": "DEMO-GU-002", "emisionDias": -3, "vencimientoDias": 27, "monto": 9800000, "estado": "pendiente", "concepto": "Flete refrigerado y almacenamiento" },
+    { "idFactura": "DEMO-FAC-003", "cliente": "Carbones de Occidente", "embarque": "DEMO-GU-003", "emisionDias": -40, "vencimientoDias": -10, "monto": 21300000, "estado": "vencida", "concepto": "Flete de granel y trámite aduanero" },
+    { "idFactura": "DEMO-FAC-004", "cliente": "Maderas del Chocó", "embarque": "DEMO-GU-005", "emisionDias": -10, "vencimientoDias": 20, "monto": 7600000, "estado": "pendiente", "concepto": "Carga sobredimensionada" },
+    { "idFactura": "DEMO-FAC-005", "cliente": "Químicos Andinos", "embarque": "DEMO-GU-004", "emisionDias": -2, "vencimientoDias": 28, "monto": 5400000, "estado": "cancelada", "concepto": "Reserva de espacio cancelada" },
+    { "idFactura": "DEMO-FAC-006", "cliente": "Café del Pacífico S.A.S.", "embarque": "DEMO-GU-001", "emisionDias": -60, "vencimientoDias": -30, "monto": 3200000, "estado": "pagada", "concepto": "Almacenamiento en patio" }
+  ],
+  "tareas": [
+    { "titulo": "[Demo] Inspeccionar contenedores refrigerados", "descripcion": "Revisar temperatura y sellos de la carga de DEMO-GU-002.", "asignado": "DEMO-1002", "fechaDias": 0, "prioridad": "alta", "estado": "pendiente" },
+    { "titulo": "[Demo] Radicar documentos de aduana", "descripcion": "Enviar la declaración de exportación de DEMO-GU-003.", "asignado": "DEMO-1003", "fechaDias": 1, "prioridad": "alta", "estado": "en-progreso" },
+    { "titulo": "[Demo] Programar mantenimiento de grúa", "descripcion": "Coordinar con el proveedor el mantenimiento de la grúa del muelle 5.", "asignado": "DEMO-1004", "fechaDias": 3, "prioridad": "media", "estado": "pendiente" },
+    { "titulo": "[Demo] Conciliar facturas del mes", "descripcion": "Cruzar pagos recibidos con las facturas emitidas.", "asignado": "DEMO-1001", "fechaDias": -2, "prioridad": "media", "estado": "completada" },
+    { "titulo": "[Demo] Actualizar inventario de bodega", "descripcion": "Registrar entradas y salidas de la bodega refrigerada.", "asignado": "DEMO-1004", "fechaDias": -1, "prioridad": "baja", "estado": "completada" },
+    { "titulo": "[Demo] Reprogramar embarque retrasado", "descripcion": "Definir nueva fecha de llegada para DEMO-GU-005 e informar al cliente.", "asignado": "DEMO-1002", "fechaDias": 0, "prioridad": "alta", "estado": "en-progreso" }
+  ]
+}
