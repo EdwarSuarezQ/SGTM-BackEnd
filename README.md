@@ -10,7 +10,7 @@ API REST del **Sistema de Gestión de Transporte Marítimo (SGTM)**. Administra 
 
 **[Ver la aplicación en vivo](https://sgtm.vercel.app)** · Pulsa **Entrar como demo** para probarla sin registrarte.
 
-Interfaz: [SGTM-FrontEnd](https://github.com/EdwarSuarezQ/SGTM-FrontEnd-)
+Interfaz: [SGTM-FrontEnd](https://github.com/EdwarSuarezQ/SGTM-FrontEnd)
 
 ---
 
