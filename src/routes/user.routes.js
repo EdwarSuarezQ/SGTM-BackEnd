@@ -1,15 +1,11 @@
 import express from "express";
-import { protect } from "../middleware/auth.js";
-import User from "../models/User.js";
+import { listUsers } from "../controllers/users.controller.js";
+import { protect, authorize } from "../middleware/auth.js";
+import { ROLES } from "../libs/roles.js";
 
-const router = express.Router();
-router.get("/", protect, async (req, res, next) => {
-  try {
-    const users = await User.find().select("-password");
-    res.status(200).json({ success: true, data: users });
-  } catch (err) {
-    next(err);
-  }
-});
+const router = express.Router();
+
+router.use(protect, authorize(ROLES.ADMIN));
+router.get("/", listUsers);
 
 export default router;

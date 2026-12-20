@@ -1,16 +1,10 @@
-import Almacen from "../models/Almacen.js";
-export const createAlmacen = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para crear almacenes",
-      });
-    }
+import Almacen from "../models/Almacen.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
+export const createAlmacen = async (req, res, next) => {
+  try {
     const almacen = new Almacen(req.body);
     await almacen.save();
-
     return res.status(201).json({
       success: true,
       message: "Almacén creado",
@@ -19,23 +13,24 @@ export const createAlmacen = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
+};
+
 export const listAlmacenes = async (req, res, next) => {
   try {
     const { page = 1, limit = 10, estado, q, sort = "-createdAt" } = req.query;
 
     const filters = {};
-    if (estado) filters.estado = estado;
+    if (estado) filters.estado = estado;
+
     if (q) {
       filters.$or = [
-        { nombre: { $regex: q, $options: "i" } },
-        { ubicacion: { $regex: q, $options: "i" } },
-        { encargado: { $regex: q, $options: "i" } },
+        { nombre: { $regex: escapeRegex(q), $options: "i" } },
+        { ubicacion: { $regex: escapeRegex(q), $options: "i" } },
+        { encargado: { $regex: escapeRegex(q), $options: "i" } },
       ];
     }
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
-
     const [items, total] = await Promise.all([
       Almacen.find(filters)
         .sort(sort)
@@ -43,7 +38,6 @@ export const listAlmacenes = async (req, res, next) => {
         .limit(parseInt(limit)),
       Almacen.countDocuments(filters),
     ]);
-
     return res.status(200).json({
       success: true,
       data: {
@@ -57,7 +51,8 @@ export const listAlmacenes = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
+};
+
 export const getAlmacen = async (req, res, next) => {
   try {
     const almacen = await Almacen.findById(req.params.id);
@@ -75,21 +70,14 @@ export const getAlmacen = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
-export const updateAlmacen = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para actualizar almacenes",
-      });
-    }
+};
 
+export const updateAlmacen = async (req, res, next) => {
+  try {
     const almacen = await Almacen.findByIdAndUpdate(req.params.id, req.body, {
       new: true,
       runValidators: true,
     });
-
     if (!almacen) {
       return res.status(404).json({
         success: false,
@@ -105,16 +93,10 @@ export const updateAlmacen = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
-export const patchAlmacen = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para actualizar almacenes",
-      });
-    }
+};
 
+export const patchAlmacen = async (req, res, next) => {
+  try {
     const almacen = await Almacen.findById(req.params.id);
     if (!almacen) {
       return res.status(404).json({
@@ -125,7 +107,6 @@ export const patchAlmacen = async (req, res, next) => {
 
     Object.assign(almacen, req.body);
     await almacen.save();
-
     return res.status(200).json({
       success: true,
       message: "Almacén actualizado parcialmente",
@@ -134,16 +115,10 @@ export const patchAlmacen = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
-export const deleteAlmacen = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para eliminar almacenes",
-      });
-    }
+};
 
+export const deleteAlmacen = async (req, res, next) => {
+  try {
     const almacen = await Almacen.findByIdAndDelete(req.params.id);
     if (!almacen) {
       return res.status(404).json({
@@ -160,7 +135,8 @@ export const deleteAlmacen = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
+};
+
 export const almacenesStats = async (req, res, next) => {
   try {
     const stats = await Almacen.aggregate([
@@ -183,7 +159,6 @@ export const almacenesStats = async (req, res, next) => {
         },
       },
     ]);
-
     const result = stats.length > 0 ? stats[0] : {
       total: 0,
       operativos: 0,

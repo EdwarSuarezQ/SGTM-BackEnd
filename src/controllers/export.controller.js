@@ -26,9 +26,9 @@ export const exportCollection = async (req, res, next) => {
         success: false,
         message: "Recurso de exportación no válido",
       });
-    }
-    const items = await Model.find({}).lean();
+    }
 
+    const items = await Model.find({}).lean();
     return res.status(200).json({
       success: true,
       recurso,

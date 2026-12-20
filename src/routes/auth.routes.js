@@ -1,6 +1,5 @@
 import express from "express";
 import {
-  register,
   login,
   verifyToken,
   logout,
@@ -8,18 +7,19 @@ import {
   changePassword,
 } from "../controllers/auth.controller.js";
 import { protect } from "../middleware/auth.js";
+import { validateSchema } from "../middleware/validate.js";
 import {
-  validateSchema,
-  registerSchema,
   loginSchema,
   updateProfileSchema,
   changePasswordSchema,
-} from "../middleware/validate.js";
+} from "../schemas/auth.schema.js";
 
-const router = express.Router();
+const router = express.Router();
+
+// No hay registro público: los usuarios se crean al dar de alta personal (solo admin).
 router.post("/login", validateSchema(loginSchema), login);
 router.post("/logout", logout);
-router.get("/verify-token", verifyToken);
+router.get("/verify-token", verifyToken);
 router.put("/profile", protect, validateSchema(updateProfileSchema), updateProfile);
 router.put("/change-password", protect, validateSchema(changePasswordSchema), changePassword);
 

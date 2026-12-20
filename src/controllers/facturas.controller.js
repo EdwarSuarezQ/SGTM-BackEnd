@@ -1,48 +1,25 @@
-import Factura from "../models/Factura.js";
-export const createFactura = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para crear facturas",
-      });
-    }
+import Factura from "../models/Factura.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
+import { ROLES } from "../libs/roles.js";
 
+// Las facturas de otros usuarios solo las ve el admin.
+const filtroFacturasPropias = (user) =>
+  user.rol === ROLES.ADMIN ? {} : { usuarioId: user._id };
+
+export const createFactura = async (req, res, next) => {
+  try {
     const factura = new Factura(req.body);
     await factura.save();
-
     return res.status(201).json({
       success: true,
       message: "Factura creada exitosamente",
       data: factura,
     });
   } catch (err) {
-    console.error("❌ Error al crear factura:", err);
-    console.error("🔍 Detalles del error:", err.message);
-    console.error("📝 Stack:", err.stack);
-    if (err.code === 11000) {
-      return res.status(400).json({
-        success: false,
-        message: "El ID de factura ya existe",
-        error: "DUPLICATE_ID",
-      });
-    }
-    if (err.name === "ValidationError") {
-      const errors = Object.values(err.errors).map((e) => e.message);
-      return res.status(400).json({
-        success: false,
-        message: "Error de validación",
-        errors: errors,
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: "Error al crear la factura",
-      error: err.message,
-    });
+    next(err);
   }
-};
+};
+
 export const listFacturas = async (req, res, next) => {
   try {
     const {
@@ -56,16 +33,17 @@ export const listFacturas = async (req, res, next) => {
       fechaHasta,
     } = req.query;
 
-    const filters = {};
+    const filters = filtroFacturasPropias(req.user);
     if (q) {
       filters.$or = [
-        { idFactura: new RegExp(q, "i") },
-        { cliente: new RegExp(q, "i") },
-        { concepto: new RegExp(q, "i") },
+        { idFactura: new RegExp(escapeRegex(q), "i") },
+        { cliente: new RegExp(escapeRegex(q), "i") },
+        { concepto: new RegExp(escapeRegex(q), "i") },
       ];
-    }
+    }
+
     if (estado) filters.estado = estado;
-    if (cliente) filters.cliente = new RegExp(cliente, "i");
+    if (cliente) filters.cliente = new RegExp(escapeRegex(cliente), "i");
     if (fechaDesde || fechaHasta) {
       filters.fechaEmision = {};
       if (fechaDesde) filters.fechaEmision.$gte = fechaDesde;
@@ -73,12 +51,10 @@ export const listFacturas = async (req, res, next) => {
     }
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
-
     const [items, total] = await Promise.all([
       Factura.find(filters).sort(sort).skip(skip).limit(parseInt(limit)),
       Factura.countDocuments(filters),
     ]);
-
     return res.status(200).json({
       success: true,
       data: {
@@ -90,17 +66,16 @@ export const listFacturas = async (req, res, next) => {
       },
     });
   } catch (err) {
-    console.error("Error al listar facturas:", err);
-    return res.status(500).json({
-      success: false,
-      message: "Error al obtener las facturas",
-      error: err.message,
-    });
+    next(err);
   }
-};
+};
+
 export const getFactura = async (req, res, next) => {
   try {
-    const factura = await Factura.findById(req.params.id);
+    const factura = await Factura.findOne({
+      _id: req.params.id,
+      ...filtroFacturasPropias(req.user),
+    });
     if (!factura) {
       return res.status(404).json({
         success: false,
@@ -113,28 +88,16 @@ export const getFactura = async (req, res, next) => {
       data: factura,
     });
   } catch (err) {
-    console.error("Error al obtener factura:", err);
-    return res.status(500).json({
-      success: false,
-      message: "Error al obtener la factura",
-      error: err.message,
-    });
+    next(err);
   }
-};
-export const updateFactura = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para actualizar facturas",
-      });
-    }
+};
 
+export const updateFactura = async (req, res, next) => {
+  try {
     const factura = await Factura.findByIdAndUpdate(req.params.id, req.body, {
       new: true,
       runValidators: true,
     });
-
     if (!factura) {
       return res.status(404).json({
         success: false,
@@ -148,32 +111,12 @@ export const updateFactura = async (req, res, next) => {
       data: factura,
     });
   } catch (err) {
-    console.error("Error al actualizar factura:", err);
-
-    if (err.code === 11000) {
-      return res.status(400).json({
-        success: false,
-        message: "El ID de factura ya existe",
-        error: "DUPLICATE_ID",
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: "Error al actualizar la factura",
-      error: err.message,
-    });
+    next(err);
   }
-};
-export const patchFactura = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para actualizar facturas",
-      });
-    }
+};
 
+export const patchFactura = async (req, res, next) => {
+  try {
     const factura = await Factura.findById(req.params.id);
     if (!factura) {
       return res.status(404).json({
@@ -184,39 +127,18 @@ export const patchFactura = async (req, res, next) => {
 
     Object.assign(factura, req.body);
     await factura.save();
-
     return res.status(200).json({
       success: true,
       message: "Factura actualizada parcialmente",
       data: factura,
     });
   } catch (err) {
-    console.error("Error al actualizar factura parcialmente:", err);
-
-    if (err.code === 11000) {
-      return res.status(400).json({
-        success: false,
-        message: "El ID de factura ya existe",
-        error: "DUPLICATE_ID",
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: "Error al actualizar la factura",
-      error: err.message,
-    });
+    next(err);
   }
-};
-export const deleteFactura = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para eliminar facturas",
-      });
-    }
+};
 
+export const deleteFactura = async (req, res, next) => {
+  try {
     const factura = await Factura.findByIdAndDelete(req.params.id);
     if (!factura) {
       return res.status(404).json({
@@ -231,17 +153,14 @@ export const deleteFactura = async (req, res, next) => {
       data: {},
     });
   } catch (err) {
-    console.error("Error al eliminar factura:", err);
-    return res.status(500).json({
-      success: false,
-      message: "Error al eliminar la factura",
-      error: err.message,
-    });
+    next(err);
   }
-};
+};
+
 export const facturasStats = async (req, res, next) => {
   try {
     const stats = await Factura.aggregate([
+      { $match: filtroFacturasPropias(req.user) },
       {
         $group: {
           _id: null,
@@ -257,17 +176,20 @@ export const facturasStats = async (req, res, next) => {
           },
           canceladas: {
             $sum: { $cond: [{ $eq: ["$estado", "cancelada"] }, 1, 0] },
-          },
+          },
+
           totalFacturado: {
             $sum: {
               $cond: [{ $ne: ["$estado", "cancelada"] }, "$monto", 0],
             },
-          },
+          },
+
           totalPagado: {
             $sum: {
               $cond: [{ $eq: ["$estado", "pagada"] }, "$monto", 0],
             },
-          },
+          },
+
           totalPendiente: {
             $sum: {
               $cond: [{ $eq: ["$estado", "pendiente"] }, "$monto", 0],
@@ -276,7 +198,6 @@ export const facturasStats = async (req, res, next) => {
         },
       },
     ]);
-
     const result = stats.length > 0 ? stats[0] : {
       total: 0,
       pendientes: 0,
@@ -293,11 +214,6 @@ export const facturasStats = async (req, res, next) => {
       data: result,
     });
   } catch (err) {
-    console.error("Error al obtener estadísticas:", err);
-    return res.status(500).json({
-      success: false,
-      message: "Error al obtener las estadísticas",
-      error: err.message,
-    });
+    next(err);
   }
 };

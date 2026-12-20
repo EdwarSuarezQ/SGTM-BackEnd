@@ -1,48 +1,42 @@
-import { validationResult } from "express-validator";
 import Tarea from "../models/Tarea.js";
-import User from "../models/User.js";
-import Personal from "../models/Personal.js";
+import Personal from "../models/Personal.js";
+import { ROLES } from "../libs/roles.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
+
+// Un empleado solo ve las tareas asignadas a su ficha de personal.
+const filtroTareasPropias = async (user) => {
+  const personal = await Personal.findOne({ usuarioId: user._id }).select("_id");
+  return { asignadoId: personal ? personal._id : null };
+};
+
+const resolverAsignado = async (tareaData) => {
+  if (!tareaData.asignadoId) return null;
+  const personal = await Personal.findById(tareaData.asignadoId);
+  if (!personal) return "El personal asignado no existe";
+  tareaData.asignado = personal.nombre;
+  if (personal.usuarioId) tareaData.usuarioId = personal.usuarioId;
+  return null;
+};
+
 export const createTarea = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para crear tareas",
-      });
+  try {
+    const tareaData = { ...req.body };
+    const errorAsignado = await resolverAsignado(tareaData);
+    if (errorAsignado) {
+      return res.status(400).json({ success: false, message: errorAsignado });
     }
 
-    const tareaData = { ...req.body };
-    if (tareaData.asignadoId) {
-      const personal = await Personal.findById(tareaData.asignadoId);
-      if (!personal) {
-        return res.status(400).json({
-          success: false,
-          message: "El personal asignado no existe",
-        });
-      }
-      tareaData.asignado = personal.nombre;
-      if (personal.usuarioId) {
-        tareaData.usuarioId = personal.usuarioId;
-      }
-    }
-
-    const tarea = new Tarea(tareaData);
-    await tarea.save();
-
+    const tarea = await Tarea.create(tareaData);
     return res.status(201).json({
       success: true,
       message: "Tarea creada exitosamente",
       data: tarea,
     });
   } catch (err) {
-    console.error("Error al crear tarea:", err);
-    return res.status(500).json({
-      success: false,
-      message: "Error al crear la tarea",
-      error: err.message,
-    });
+    next(err);
   }
-};
+};
+
 export const listTareas = async (req, res, next) => {
   try {
     const {
@@ -60,27 +54,21 @@ export const listTareas = async (req, res, next) => {
 
     if (q) {
       filter.$or = [
-        { titulo: new RegExp(q, "i") },
-        { descripcion: new RegExp(q, "i") },
-        { asignado: new RegExp(q, "i") },
+        { titulo: new RegExp(escapeRegex(q), "i") },
+        { descripcion: new RegExp(escapeRegex(q), "i") },
+        { asignado: new RegExp(escapeRegex(q), "i") },
       ];
     }
 
     if (estado) filter.estado = estado;
     if (prioridad) filter.prioridad = prioridad;
-    if (departamento) filter.departamento = departamento;
-    if (myTasks === "true" || (req.user && req.user.rol !== "admin")) {
-      const personal = await Personal.findOne({ usuarioId: req.user._id });
-      
-      if (personal) {
-        filter.asignadoId = personal._id;
-      } else {
-        filter.asignadoId = null;
-      }
+    if (departamento) filter.departamento = departamento;
+
+    if (myTasks === "true" || req.user.rol !== ROLES.ADMIN) {
+      Object.assign(filter, await filtroTareasPropias(req.user));
     }
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
-
     const [items, total] = await Promise.all([
       Tarea.find(filter)
         .populate('asignadoId', 'nombre email puesto departamento')
@@ -89,7 +77,6 @@ export const listTareas = async (req, res, next) => {
         .limit(parseInt(limit)),
       Tarea.countDocuments(filter),
     ]);
-
     return res.status(200).json({
       success: true,
       data: {
@@ -100,180 +87,80 @@ export const listTareas = async (req, res, next) => {
       },
     });
   } catch (err) {
-    console.error("Error al listar tareas:", err);
-    return res.status(500).json({
-      success: false,
-      message: "Error al obtener las tareas",
-      error: err.message,
-    });
+    next(err);
   }
-};
+};
+
+const buscarTareaVisible = async (req) => {
+  const filtro = { _id: req.params.id };
+  if (req.user.rol !== ROLES.ADMIN) Object.assign(filtro, await filtroTareasPropias(req.user));
+  return Tarea.findOne(filtro);
+};
+
 export const getTarea = async (req, res, next) => {
   try {
-    const tarea = await Tarea.findById(req.params.id);
+    const tarea = await buscarTareaVisible(req);
     if (!tarea) {
-      return res.status(404).json({
-        success: false,
-        message: "Tarea no encontrada",
-      });
+      return res.status(404).json({ success: false, message: "Tarea no encontrada" });
     }
-
-    return res.status(200).json({
-      success: true,
-      data: tarea,
-    });
+    return res.status(200).json({ success: true, data: tarea });
   } catch (err) {
     next(err);
   }
-};
-export const updateTarea = async (req, res, next) => {
-  try {
-    const tareaData = { ...req.body };
-    const { id } = req.params;
-    if (req.user.rol !== "admin") {
-      const tareaExistente = await Tarea.findById(id);
-      if (!tareaExistente) {
-        return res.status(404).json({
-          success: false,
-          message: "Tarea no encontrada",
-        });
-      }
+};
 
-      if (tareaExistente.usuarioId.toString() !== req.user._id.toString()) {
+// PUT y PATCH: el admin edita cualquier campo; un empleado solo cambia el estado
+// de una tarea que tenga asignada.
+const actualizarTarea = (mensaje) => async (req, res, next) => {
+  try {
+    const tarea = await buscarTareaVisible(req);
+    if (!tarea) {
+      return res.status(404).json({ success: false, message: "Tarea no encontrada" });
+    }
+
+    let tareaData = { ...req.body };
+    if (req.user.rol !== ROLES.ADMIN) {
+      if (!tareaData.estado) {
         return res.status(403).json({
           success: false,
-          message: "No tienes permisos para editar esta tarea",
+          message: "Solo puedes cambiar el estado de la tarea",
         });
-      }
-      const allowedUpdates = ["estado"];
-      const updates = Object.keys(req.body);
-      const isValidOperation = updates.every((update) =>
-        allowedUpdates.includes(update)
-      );
-
-      if (!isValidOperation) {
-        if (req.body.estado) {
-             for (const key in tareaData) delete tareaData[key];
-             tareaData.estado = req.body.estado;
-        } else {
-             return res.status(403).json({
-                success: false,
-                message: "Solo puedes cambiar el estado de la tarea",
-             });
-        }
       }
-    }
-    if (tareaData.asignadoId) {
-      const personal = await Personal.findById(tareaData.asignadoId);
-      if (!personal) {
-        return res.status(400).json({
-          success: false,
-          message: "El personal asignado no existe",
-        });
-      }
-      tareaData.asignado = personal.nombre;
-      if (personal.usuarioId) {
-        tareaData.usuarioId = personal.usuarioId;
-      }
+      tareaData = { estado: tareaData.estado };
     }
 
-    const tarea = await Tarea.findByIdAndUpdate(req.params.id, tareaData, {
-      new: true,
-      runValidators: true,
-    });
-
-    if (!tarea) {
-      return res.status(404).json({
-        success: false,
-        message: "Tarea no encontrada",
-      });
+    const errorAsignado = await resolverAsignado(tareaData);
+    if (errorAsignado) {
+      return res.status(400).json({ success: false, message: errorAsignado });
     }
 
-    return res.status(200).json({
-      success: true,
-      message: "Tarea actualizada",
-      data: tarea,
-    });
-  } catch (err) {
-    console.error("Error al actualizar tarea:", err);
-    if (err.name === "ValidationError" && err.errors) {
-      return res.status(400).json({
-        success: false,
-        message: "Error de validación",
-        errors: Object.values(err.errors).map(e => e.message),
-      });
-    }
-    
-    console.error("Error al actualizar tarea:", err);
-    console.error("Stack:", err.stack);
-    
-    return res.status(500).json({
-      success: false,
-      message: "Error al actualizar la tarea",
-      error: err.message,
-    });
-  }
-};
-export const patchTarea = async (req, res, next) => {
-  try {
-    const tarea = await Tarea.findById(req.params.id);
-    if (!tarea) {
-      return res.status(404).json({
-        success: false,
-        message: "Tarea no encontrada",
-      });
-    }
-
-    Object.assign(tarea, req.body);
+    tarea.set({ ...tareaData, updatedAt: new Date() });
     await tarea.save();
-
-    return res.status(200).json({
-      success: true,
-      message: "Tarea actualizada parcialmente",
-      data: tarea,
-    });
+    return res.status(200).json({ success: true, message: mensaje, data: tarea });
   } catch (err) {
     next(err);
   }
-};
-export const deleteTarea = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para eliminar tareas",
-      });
-    }
+};
 
+export const updateTarea = actualizarTarea("Tarea actualizada");
+export const patchTarea = actualizarTarea("Tarea actualizada parcialmente");
+
+export const deleteTarea = async (req, res, next) => {
+  try {
     const tarea = await Tarea.findByIdAndDelete(req.params.id);
     if (!tarea) {
-      return res.status(404).json({
-        success: false,
-        message: "Tarea no encontrada",
-      });
+      return res.status(404).json({ success: false, message: "Tarea no encontrada" });
     }
-
-    return res.status(200).json({
-      success: true,
-      message: "Tarea eliminada",
-      data: {},
-    });
+    return res.status(200).json({ success: true, message: "Tarea eliminada", data: {} });
   } catch (err) {
     next(err);
   }
-};
+};
+
 export const tareasStats = async (req, res, next) => {
   try {
-    const matchStage = {};
-    if (req.user.rol !== "admin") {
-      const personal = await Personal.findOne({ usuarioId: req.user._id });
-      if (personal) {
-        matchStage.asignadoId = personal._id;
-      } else {
-        matchStage.asignadoId = null;
-      }
-    }
-
+    const matchStage =
+      req.user.rol === ROLES.ADMIN ? {} : await filtroTareasPropias(req.user);
     const stats = await Tarea.aggregate([
       { $match: matchStage },
       {
@@ -295,7 +182,6 @@ export const tareasStats = async (req, res, next) => {
         },
       },
     ]);
-
     const result = stats.length > 0 ? stats[0] : {
       total: 0,
       pendientes: 0,

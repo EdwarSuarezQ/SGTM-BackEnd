@@ -1,16 +1,10 @@
-import Ruta from "../models/Ruta.js";
-export const createRuta = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para crear rutas",
-      });
-    }
+import Ruta from "../models/Ruta.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
+export const createRuta = async (req, res, next) => {
+  try {
     const ruta = new Ruta(req.body);
     await ruta.save();
-
     return res.status(201).json({
       success: true,
       message: "Ruta creada",
@@ -19,30 +13,30 @@ export const createRuta = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
+};
+
 export const listRutas = async (req, res, next) => {
   try {
     const { page = 1, limit = 10, estado, tipo, q, sort = "-createdAt" } = req.query; 
 
     const filters = {};
     if (estado) filters.estado = estado;
-    if (tipo) filters.tipo = tipo;
+    if (tipo) filters.tipo = tipo;
+
     if (q) {
       filters.$or = [
-        { idRuta: new RegExp(q, "i") },
-        { nombre: new RegExp(q, "i") },
-        { origen: new RegExp(q, "i") },
-        { destino: new RegExp(q, "i") },
+        { idRuta: new RegExp(escapeRegex(q), "i") },
+        { nombre: new RegExp(escapeRegex(q), "i") },
+        { origen: new RegExp(escapeRegex(q), "i") },
+        { destino: new RegExp(escapeRegex(q), "i") },
       ];
     }
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
-
     const [items, total] = await Promise.all([
       Ruta.find(filters).sort(sort).skip(skip).limit(parseInt(limit)),
       Ruta.countDocuments(filters),
     ]);
-
     return res.status(200).json({
       success: true,
       data: {
@@ -55,7 +49,8 @@ export const listRutas = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
+};
+
 export const getRuta = async (req, res, next) => {
   try {
     const ruta = await Ruta.findById(req.params.id);
@@ -73,21 +68,14 @@ export const getRuta = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
-export const updateRuta = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para actualizar rutas",
-      });
-    }
+};
 
+export const updateRuta = async (req, res, next) => {
+  try {
     const ruta = await Ruta.findByIdAndUpdate(req.params.id, req.body, {
       new: true,
       runValidators: true,
     });
-
     if (!ruta) {
       return res.status(404).json({
         success: false,
@@ -103,16 +91,10 @@ export const updateRuta = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
-export const patchRuta = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para actualizar rutas",
-      });
-    }
+};
 
+export const patchRuta = async (req, res, next) => {
+  try {
     const ruta = await Ruta.findById(req.params.id);
     if (!ruta) {
       return res.status(404).json({
@@ -123,7 +105,6 @@ export const patchRuta = async (req, res, next) => {
 
     Object.assign(ruta, req.body);
     await ruta.save();
-
     return res.status(200).json({
       success: true,
       message: "Ruta actualizada parcialmente",
@@ -132,15 +113,10 @@ export const patchRuta = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
+};
+
 export const deleteRuta = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para eliminar rutas",
-      });
-    }
+  try {
     const Embarque = (await import("../models/Embarque.js")).default;
     const embarquesActivos = await Embarque.countDocuments({ 
       rutaId: req.params.id,
@@ -170,7 +146,8 @@ export const deleteRuta = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
+};
+
 export const rutasStats = async (req, res, next) => {
   try {
     const stats = await Ruta.aggregate([
@@ -196,7 +173,6 @@ export const rutasStats = async (req, res, next) => {
         },
       },
     ]);
-
     const result = stats.length > 0 ? stats[0] : {
       total: 0,
       activas: 0,

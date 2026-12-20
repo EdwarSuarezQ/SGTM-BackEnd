@@ -1,48 +1,7 @@
 import User from "../models/User.js";
 import { createAccessToken, verifyToken as verifyJWT } from "../libs/jwt.js";
-import ErrorResponse from "../utils/errorResponse.js";
-const getRoleName = (rolId) => {
-  const roles = { 1: "admin", 2: "empleado", 3: "cliente" };
-  return roles[rolId] || "empleado";
-};
-
-export const register = async (req, res, next) => {
-  try {
-    const { nombre, email, password } = req.body;
-
-    const userExists = await User.findOne({ email });
-    if (userExists) {
-      return next(new ErrorResponse("El correo ya está registrado", 400));
-    }
-    const user = await User.create({
-      nombre,
-      email,
-      password,
-      rol: 2, 
-    });
-
-    const token = await createAccessToken({ id: user._id });
-
-    res.cookie("token", token, {
-      expires: new Date(Date.now() + 12 * 60 * 60 * 1000), 
-      httpOnly: true,
-      secure: true,
-      sameSite: "none",
-    });
-    res.status(201).json({
-      success: true,
-      token: token,
-      user: {
-        _id: user._id,
-        nombre: user.nombre,
-        email: user.email,
-        rol: getRoleName(user.rol),
-      },
-    });
-  } catch (err) {
-    next(err);
-  }
-};
+import ErrorResponse from "../utils/errorResponse.js";
+import { getRoleName } from "../libs/roles.js";
 
 export const login = async (req, res, next) => {
   try {
@@ -65,7 +24,6 @@ export const login = async (req, res, next) => {
     }
 
     const token = await createAccessToken({ id: user._id });
-
     res.cookie("token", token, {
       expires: new Date(Date.now() + 12 * 60 * 60 * 1000), 
       httpOnly: true,
@@ -95,10 +53,10 @@ export const logout = (req, res) => {
     sameSite: "none",
   });
   return res.sendStatus(200);
-};
+};
 export const verifyToken = async (req, res) => {
   try {
-    let { token } = req.cookies;
+    let { token } = req.cookies;
     if (!token && req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
       token = req.headers.authorization.split(' ')[1];
     }
@@ -113,7 +71,6 @@ export const verifyToken = async (req, res) => {
 
     const decoded = await verifyJWT(token);
     const user = await User.findById(decoded.id).select("-password");
-
     if (!user) {
       return res.status(401).json({
         success: false,
@@ -139,11 +96,11 @@ export const verifyToken = async (req, res) => {
       message: error.message || "Token inválido",
     });
   }
-};
+};
 export const updateProfile = async (req, res, next) => {
   try {
     const { nombre, email } = req.body;
-    const userId = req.user._id;
+    const userId = req.user._id;
     if (email) {
       const emailExists = await User.findOne({ email, _id: { $ne: userId } });
       if (emailExists) {
@@ -156,7 +113,6 @@ export const updateProfile = async (req, res, next) => {
       { nombre, email },
       { new: true, runValidators: true }
     ).select("-password");
-
     if (!user) {
       return next(new ErrorResponse("Usuario no encontrado", 404));
     }
@@ -168,13 +124,13 @@ export const updateProfile = async (req, res, next) => {
         _id: user._id,
         nombre: user.nombre,
         email: user.email,
-        rol: user.rol,
+        rol: getRoleName(user.rol),
       },
     });
   } catch (err) {
     next(err);
   }
-};
+};
 export const changePassword = async (req, res, next) => {
   try {
     const { currentPassword, newPassword } = req.body;
@@ -183,14 +139,13 @@ export const changePassword = async (req, res, next) => {
     const user = await User.findById(userId).select("+password");
     if (!user) {
       return next(new ErrorResponse("Usuario no encontrado", 404));
-    }
+    }
     const isMatch = await user.matchPassword(currentPassword);
     if (!isMatch) {
       return next(new ErrorResponse("La contraseña actual es incorrecta", 401));
-    }
+    }
     user.password = newPassword;
     await user.save();
-
     res.json({
       success: true,
       message: "Contraseña actualizada correctamente",

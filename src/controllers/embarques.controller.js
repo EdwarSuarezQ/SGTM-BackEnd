@@ -1,17 +1,21 @@
 import Embarque from "../models/Embarque.js";
 import Embarcacion from "../models/Embarcacion.js";
 import Ruta from "../models/Ruta.js";
-import Almacen from "../models/Almacen.js";
-import Personal from "../models/Personal.js";
+import Almacen from "../models/Almacen.js";
 
-export const createEmbarque = async (req, res) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para crear embarques",
-      });
-    }
+import Personal from "../models/Personal.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
+import { ROLES } from "../libs/roles.js";
+
+// Un usuario que no es admin solo ve los embarques que supervisa (si tiene ficha
+// de personal) o los que están a su nombre.
+const filtroEmbarquesPropios = async (user) => {
+  const personal = await Personal.findOne({ usuarioId: user._id }).select("_id");
+  return personal ? { supervisorId: personal._id } : { usuarioId: user._id };
+};
+
+export const createEmbarque = async (req, res, next) => {
+  try {
     if (req.body.embarcacionId) {
       const embarcacion = await Embarcacion.findById(req.body.embarcacionId);
       if (!embarcacion) {
@@ -20,7 +24,8 @@ export const createEmbarque = async (req, res) => {
           message: "La embarcación seleccionada no existe",
         });
       }
-    }
+    }
+
     if (req.body.rutaId) {
       const ruta = await Ruta.findById(req.body.rutaId);
       if (!ruta) {
@@ -29,7 +34,8 @@ export const createEmbarque = async (req, res) => {
           message: "La ruta seleccionada no existe",
         });
       }
-    }
+    }
+
     if (req.body.almacenId) {
       const almacen = await Almacen.findById(req.body.almacenId);
       if (!almacen) {
@@ -38,7 +44,8 @@ export const createEmbarque = async (req, res) => {
           message: "El almacén seleccionado no existe",
         });
       }
-    }
+    }
+
     if (req.body.supervisorId) {
       const supervisor = await Personal.findById(req.body.supervisorId);
       if (!supervisor) {
@@ -47,7 +54,8 @@ export const createEmbarque = async (req, res) => {
           message: "El supervisor seleccionado no existe",
         });
       }
-    }
+    }
+
     const embarqueData = {
       ...req.body,
       usuarioId: req.user._id
@@ -55,39 +63,16 @@ export const createEmbarque = async (req, res) => {
 
     const embarque = new Embarque(embarqueData);
     await embarque.save();
-
     return res.status(201).json({
       success: true,
       message: "Embarque creado exitosamente",
       data: embarque,
     });
   } catch (error) {
-    console.error("Error al crear embarque:", error);
-
-    if (error.name === "ValidationError") {
-      const errors = Object.values(error.errors).map((err) => err.message);
-      return res.status(400).json({
-        success: false,
-        message: "Error de validación",
-        errors: errors,
-      });
-    }
-
-    if (error.code === 11000) {
-      return res.status(400).json({
-        success: false,
-        message: "El número de guía ya existe",
-        error: error.message,
-      });
-    }
-
-    res.status(500).json({
-      success: false,
-      message: "Error interno del servidor",
-      error: error.message,
-    });
+    next(error);
   }
-};
+};
+
 export const listEmbarques = async (req, res, next) => {
   try {
     const {
@@ -103,27 +88,21 @@ export const listEmbarques = async (req, res, next) => {
     const filters = {};
 
     if (estado) filters.estado = estado;
-    if (cliente) filters.cliente = { $regex: cliente, $options: "i" };
+    if (cliente) filters.cliente = { $regex: escapeRegex(cliente), $options: "i" };
 
     if (search) {
       filters.$or = [
-        { numeroGuia: { $regex: search, $options: "i" } },
-        { cliente: { $regex: search, $options: "i" } },
-        { destino: { $regex: search, $options: "i" } },
+        { numeroGuia: { $regex: escapeRegex(search), $options: "i" } },
+        { cliente: { $regex: escapeRegex(search), $options: "i" } },
+        { destino: { $regex: escapeRegex(search), $options: "i" } },
       ];
-    }
-    if (myShipments === "true" || (req.user && req.user.rol !== "admin")) {
-      const personal = await Personal.findOne({ usuarioId: req.user._id });
-      
-      if (personal) {
-        filters.supervisorId = personal._id;
-      } else {
-        filters.usuarioId = req.user._id;
-      }
+    }
+
+    if (myShipments === "true" || req.user.rol !== ROLES.ADMIN) {
+      Object.assign(filters, await filtroEmbarquesPropios(req.user));
     }
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
-
     const [items, total] = await Promise.all([
       Embarque.find(filters)
         .populate("supervisorId", "nombre") 
@@ -133,7 +112,6 @@ export const listEmbarques = async (req, res, next) => {
         .limit(parseInt(limit)),
       Embarque.countDocuments(filters),
     ]);
-
     return res.status(200).json({
       success: true,
       data: {
@@ -145,18 +123,15 @@ export const listEmbarques = async (req, res, next) => {
       },
     });
   } catch (error) {
-    console.error("Error al listar embarques:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Error al obtener los embarques",
-      error: error.message,
-    });
+    next(error);
   }
-};
+};
+
 export const getEmbarque = async (req, res, next) => {
   try {
-    const embarque = await Embarque.findById(req.params.id);
-
+    const filtro = { _id: req.params.id };
+    if (req.user.rol !== ROLES.ADMIN) Object.assign(filtro, await filtroEmbarquesPropios(req.user));
+    const embarque = await Embarque.findOne(filtro);
     if (!embarque) {
       return res.status(404).json({
         success: false,
@@ -169,28 +144,16 @@ export const getEmbarque = async (req, res, next) => {
       data: embarque,
     });
   } catch (error) {
-    console.error("Error al obtener embarque:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Error al obtener el embarque",
-      error: error.message,
-    });
+    next(error);
   }
-};
-export const updateEmbarque = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para actualizar embarques",
-      });
-    }
+};
 
+export const updateEmbarque = async (req, res, next) => {
+  try {
     const embarque = await Embarque.findByIdAndUpdate(req.params.id, req.body, {
       new: true,
       runValidators: true,
     });
-
     if (!embarque) {
       return res.status(404).json({
         success: false,
@@ -204,32 +167,12 @@ export const updateEmbarque = async (req, res, next) => {
       data: embarque,
     });
   } catch (error) {
-    console.error("Error al actualizar embarque:", error);
-
-    if (error.code === 11000) {
-      return res.status(400).json({
-        success: false,
-        message: "El número de guía ya existe",
-        error: error.message,
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: "Error al actualizar el embarque",
-      error: error.message,
-    });
+    next(error);
   }
-};
-export const patchEmbarque = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para actualizar embarques",
-      });
-    }
+};
 
+export const patchEmbarque = async (req, res, next) => {
+  try {
     const embarque = await Embarque.findById(req.params.id);
     if (!embarque) {
       return res.status(404).json({
@@ -240,32 +183,19 @@ export const patchEmbarque = async (req, res, next) => {
 
     Object.assign(embarque, req.body);
     await embarque.save();
-
     return res.status(200).json({
       success: true,
       message: "Embarque actualizado exitosamente",
       data: embarque,
     });
   } catch (error) {
-    console.error("Error al actualizar embarque:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Error al actualizar el embarque",
-      error: error.message,
-    });
+    next(error);
   }
-};
+};
+
 export const deleteEmbarque = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para eliminar embarques",
-      });
-    }
-
+  try {
     const embarque = await Embarque.findByIdAndDelete(req.params.id);
-
     if (!embarque) {
       return res.status(404).json({
         success: false,
@@ -279,27 +209,14 @@ export const deleteEmbarque = async (req, res, next) => {
       data: {},
     });
   } catch (error) {
-    console.error("Error al eliminar embarque:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Error al eliminar el embarque",
-      error: error.message,
-    });
+    next(error);
   }
-};
+};
+
 export const getEstadisticas = async (req, res, next) => {
   try {
-    const matchStage = {};
-    if (req.user.rol !== "admin") {
-      const personal = await Personal.findOne({ usuarioId: req.user._id });
-      
-      if (personal) {
-        matchStage.supervisorId = personal._id;
-      } else {
-        matchStage.usuarioId = req.user._id;
-      }
-    }
-
+    const matchStage =
+      req.user.rol === ROLES.ADMIN ? {} : await filtroEmbarquesPropios(req.user);
     const stats = await Embarque.aggregate([
       { $match: matchStage },
       {
@@ -323,7 +240,6 @@ export const getEstadisticas = async (req, res, next) => {
         },
       },
     ]);
-
     const result = stats.length > 0 ? stats[0] : {
       total: 0,
       totalPeso: 0,
@@ -339,11 +255,6 @@ export const getEstadisticas = async (req, res, next) => {
       data: result,
     });
   } catch (error) {
-    console.error("Error al obtener estadísticas:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Error al obtener estadísticas",
-      error: error.message,
-    });
+    next(error);
   }
 };

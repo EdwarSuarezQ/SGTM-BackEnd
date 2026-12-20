@@ -1,23 +1,20 @@
 import Personal from "../models/Personal.js";
-import User from "../models/User.js";
+import User from "../models/User.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
+
 export const createPersonal = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para crear personal",
-      });
-    }
+  try {
     const existingUser = await User.findOne({ email: req.body.email });
     if (existingUser) {
       return res.status(400).json({
         success: false,
         message: "El email ya está registrado como usuario del sistema",
       });
-    }
+    }
+
     const persona = new Personal(req.body);
-    await persona.save();
-    try {
+    await persona.save();
+    try {
       const password = persona.numeroDocumento.trim();
       const finalPassword = password.length >= 6 ? password : password.padEnd(6, '0');
       
@@ -26,11 +23,11 @@ export const createPersonal = async (req, res, next) => {
         email: persona.email,
         password: finalPassword,
         rol: req.body.rol || 2, 
-      });
+      });
       persona.usuarioId = newUser._id;
       await persona.save();
-    } catch (userError) {
-      await Personal.findByIdAndDelete(persona._id);
+    } catch (userError) {
+      await Personal.findByIdAndDelete(persona._id);
       if (userError.name === "ValidationError") {
         return res.status(400).json({
           success: false,
@@ -50,23 +47,10 @@ export const createPersonal = async (req, res, next) => {
       data: persona,
     });
   } catch (error) {
-    console.error("Error al crear personal:", error);
-    if (error.code === 11000) {
-      const field = Object.keys(error.keyPattern)[0];
-      return res.status(400).json({
-        success: false,
-        message: `El ${field} ya está registrado`,
-        error: error.message,
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: "Error al crear el personal",
-      error: error.message,
-    });
+    next(error);
   }
-};
+};
+
 export const listPersonal = async (req, res, next) => {
   try {
     const {
@@ -81,23 +65,22 @@ export const listPersonal = async (req, res, next) => {
     const filters = {};
 
     if (estado) filters.estado = estado;
-    if (departamento) filters.departamento = departamento;
+    if (departamento) filters.departamento = departamento;
+
     if (q) {
       filters.$or = [
-        { nombre: { $regex: q, $options: "i" } },
-        { email: { $regex: q, $options: "i" } },
-        { puesto: { $regex: q, $options: "i" } },
-        { departamento: { $regex: q, $options: "i" } },
+        { nombre: { $regex: escapeRegex(q), $options: "i" } },
+        { email: { $regex: escapeRegex(q), $options: "i" } },
+        { puesto: { $regex: escapeRegex(q), $options: "i" } },
+        { departamento: { $regex: escapeRegex(q), $options: "i" } },
       ];
     }
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
-
     const [items, total] = await Promise.all([
       Personal.find(filters).sort(sort).skip(skip).limit(parseInt(limit)).populate("usuarioId", "rol email"),
       Personal.countDocuments(filters),
     ]);
-
     return res.status(200).json({
       success: true,
       data: {
@@ -109,18 +92,13 @@ export const listPersonal = async (req, res, next) => {
       },
     });
   } catch (error) {
-    console.error("Error al listar personal:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Error al obtener el personal",
-      error: error.message,
-    });
+    next(error);
   }
-};
+};
+
 export const getPersonal = async (req, res, next) => {
   try {
     const persona = await Personal.findById(req.params.id).populate("usuarioId", "rol email");
-
     if (!persona) {
       return res.status(404).json({
         success: false,
@@ -133,34 +111,23 @@ export const getPersonal = async (req, res, next) => {
       data: persona,
     });
   } catch (error) {
-    console.error("Error al obtener personal:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Error al obtener el personal",
-      error: error.message,
-    });
+    next(error);
   }
-};
-export const updatePersonal = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para actualizar personal",
-      });
-    }
+};
 
+export const updatePersonal = async (req, res, next) => {
+  try {
     const persona = await Personal.findByIdAndUpdate(req.params.id, req.body, {
       new: true,
       runValidators: true,
     });
-
     if (!persona) {
       return res.status(404).json({
         success: false,
         message: "Personal no encontrado",
       });
-    }
+    }
+
     if (req.body.rol && persona.usuarioId) {
       await User.findByIdAndUpdate(persona.usuarioId, { rol: req.body.rol });
     }
@@ -171,33 +138,13 @@ export const updatePersonal = async (req, res, next) => {
       data: persona,
     });
   } catch (error) {
-    console.error("Error al actualizar personal:", error);
-    if (error.code === 11000) {
-      return res.status(400).json({
-        success: false,
-        message: "El email ya está registrado",
-        error: error.message,
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: "Error al actualizar el personal",
-      error: error.message,
-    });
+    next(error);
   }
-};
+};
+
 export const patchPersonal = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para actualizar personal",
-      });
-    }
-
+  try {
     const persona = await Personal.findById(req.params.id);
-
     if (!persona) {
       return res.status(404).json({
         success: false,
@@ -207,37 +154,18 @@ export const patchPersonal = async (req, res, next) => {
 
     Object.assign(persona, req.body);
     await persona.save();
-
     return res.status(200).json({
       success: true,
       message: "Personal actualizado exitosamente",
       data: persona,
     });
   } catch (error) {
-    console.error("Error al actualizar personal:", error);
-    if (error.code === 11000) {
-      return res.status(400).json({
-        success: false,
-        message: "El email ya está registrado",
-        error: error.message,
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: "Error al actualizar el personal",
-      error: error.message,
-    });
+    next(error);
   }
-};
+};
+
 export const deletePersonal = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para eliminar personal",
-      });
-    }
+  try {
     const Tarea = (await import("../models/Tarea.js")).default;
     const tareasAsignadas = await Tarea.countDocuments({ asignadoId: req.params.id });
     
@@ -249,7 +177,6 @@ export const deletePersonal = async (req, res, next) => {
     }
 
     const persona = await Personal.findByIdAndDelete(req.params.id);
-
     if (!persona) {
       return res.status(404).json({
         success: false,
@@ -263,14 +190,10 @@ export const deletePersonal = async (req, res, next) => {
       data: {},
     });
   } catch (error) {
-    console.error("Error al eliminar personal:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Error al eliminar el personal",
-      error: error.message,
-    });
+    next(error);
   }
-};
+};
+
 export const personalStats = async (req, res, next) => {
   try {
     const stats = await Personal.aggregate([
@@ -301,7 +224,6 @@ export const personalStats = async (req, res, next) => {
         },
       },
     ]);
-
     const generalStats = stats[0].general[0] || {
       total: 0,
       activos: 0,
@@ -317,11 +239,6 @@ export const personalStats = async (req, res, next) => {
       },
     });
   } catch (error) {
-    console.error("Error al obtener estadísticas:", error);
-    return res.status(500).json({
-      success: false,
-      message: "Error al obtener estadísticas",
-      error: error.message,
-    });
+    next(error);
   }
 };

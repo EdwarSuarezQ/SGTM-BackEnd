@@ -19,21 +19,25 @@ export const getResumenEstadisticas = async (req, res, next) => {
       facturasPaid,
       facturasPending,
       facturasOverdue,
-    ] = await Promise.all([
+    ] = await Promise.all([
+
       Tarea.countDocuments(),
       Tarea.countDocuments({ estado: "pendiente" }),
-      Tarea.countDocuments({ estado: "completada" }),
+      Tarea.countDocuments({ estado: "completada" }),
+
       Embarque.countDocuments(),
-      Embarque.countDocuments({ estado: "en-transito" }),
+      Embarque.countDocuments({ estado: "en-transito" }),
+
       Embarcacion.countDocuments(),
-      Embarcacion.countDocuments({ estado: "en-puerto" }),
-      Almacen.countDocuments(),
+      Embarcacion.countDocuments({ estado: "en-puerto" }),
+
+      Almacen.countDocuments(),
+
       Factura.countDocuments(),
       Factura.countDocuments({ estado: "pagada" }),
       Factura.countDocuments({ estado: "pendiente" }),
       Factura.countDocuments({ estado: "vencida" }),
     ]);
-
     return res.status(200).json({
       success: true,
       data: {

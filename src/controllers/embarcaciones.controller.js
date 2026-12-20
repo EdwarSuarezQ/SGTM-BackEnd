@@ -1,13 +1,8 @@
-import Embarcacion from "../models/Embarcacion.js";
-export const createEmbarcacion = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para crear embarcaciones",
-      });
-    }
+import Embarcacion from "../models/Embarcacion.js";
+import { escapeRegex } from "../utils/escapeRegex.js";
 
+export const createEmbarcacion = async (req, res, next) => {
+  try {
     const { fecha, ...rest } = req.body;
     const newEmbarcacionData = { ...rest };
     if (fecha) {
@@ -15,7 +10,6 @@ export const createEmbarcacion = async (req, res, next) => {
     }
     const embarcacion = new Embarcacion(newEmbarcacionData);
     await embarcacion.save();
-
     return res.status(201).json({
       success: true,
       message: "Embarcación creada",
@@ -24,24 +18,25 @@ export const createEmbarcacion = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
+};
+
 export const listEmbarcaciones = async (req, res, next) => {
   try {
     const { page = 1, limit = 10, estado, tipo, q, sort = "-createdAt" } = req.query;
 
     const filters = {};
     if (estado) filters.estado = estado;
-    if (tipo) filters.tipo = tipo;
+    if (tipo) filters.tipo = tipo;
+
     if (q) {
       filters.$or = [
-        { nombre: { $regex: q, $options: "i" } },
-        { matricula: { $regex: q, $options: "i" } },
-        { capitan: { $regex: q, $options: "i" } },
+        { nombre: { $regex: escapeRegex(q), $options: "i" } },
+        { matricula: { $regex: escapeRegex(q), $options: "i" } },
+        { capitan: { $regex: escapeRegex(q), $options: "i" } },
       ];
     }
 
     const skip = (parseInt(page) - 1) * parseInt(limit);
-
     const [items, total] = await Promise.all([
       Embarcacion.find(filters)
         .sort(sort)
@@ -49,7 +44,6 @@ export const listEmbarcaciones = async (req, res, next) => {
         .limit(parseInt(limit)),
       Embarcacion.countDocuments(filters),
     ]);
-
     return res.status(200).json({
       success: true,
       data: {
@@ -63,7 +57,8 @@ export const listEmbarcaciones = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
+};
+
 export const getEmbarcacion = async (req, res, next) => {
   try {
     const embarcacion = await Embarcacion.findById(req.params.id);
@@ -81,16 +76,10 @@ export const getEmbarcacion = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
-export const updateEmbarcacion = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para actualizar embarcaciones",
-      });
-    }
+};
 
+export const updateEmbarcacion = async (req, res, next) => {
+  try {
     const { fecha, ...rest } = req.body;
     const updateData = { ...rest };
     if (fecha) {
@@ -105,7 +94,6 @@ export const updateEmbarcacion = async (req, res, next) => {
         runValidators: true,
       }
     );
-
     if (!embarcacion) {
       return res.status(404).json({
         success: false,
@@ -121,16 +109,10 @@ export const updateEmbarcacion = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
-export const patchEmbarcacion = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para actualizar embarcaciones",
-      });
-    }
+};
 
+export const patchEmbarcacion = async (req, res, next) => {
+  try {
     const embarcacion = await Embarcacion.findById(req.params.id);
     if (!embarcacion) {
       return res.status(404).json({
@@ -147,7 +129,6 @@ export const patchEmbarcacion = async (req, res, next) => {
 
     Object.assign(embarcacion, updateData);
     await embarcacion.save();
-
     return res.status(200).json({
       success: true,
       message: "Embarcación actualizada parcialmente",
@@ -156,15 +137,10 @@ export const patchEmbarcacion = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
+};
+
 export const deleteEmbarcacion = async (req, res, next) => {
-  try {
-    if (req.user.rol !== "admin") {
-      return res.status(403).json({
-        success: false,
-        message: "No tienes permisos para eliminar embarcaciones",
-      });
-    }
+  try {
     const Embarque = (await import("../models/Embarque.js")).default;
     const embarquesActivos = await Embarque.countDocuments({ 
       embarcacionId: req.params.id,
@@ -194,7 +170,8 @@ export const deleteEmbarcacion = async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-};
+};
+
 export const getEmbarcacionesStats = async (req, res, next) => {
   try {
     const stats = await Embarcacion.aggregate([
@@ -217,7 +194,6 @@ export const getEmbarcacionesStats = async (req, res, next) => {
         },
       },
     ]);
-
     const result = stats.length > 0 ? stats[0] : {
       total: 0,
       enTransito: 0,
