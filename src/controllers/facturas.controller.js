@@ -74,7 +74,7 @@ export const getFactura = async (req, res, next) => {
     const factura = await Factura.findOne({
       _id: req.params.id,
       ...filtroFacturasPropias(req.user),
-    });
+    }).populate("embarqueId", "numeroGuia");
     if (!factura) {
       return res.status(404).json({
         success: false,

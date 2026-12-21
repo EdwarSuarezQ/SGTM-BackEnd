@@ -129,7 +129,11 @@ export const getEmbarque = async (req, res, next) => {
   try {
     const filtro = { _id: req.params.id };
     if (req.user.rol !== ROLES.ADMIN) Object.assign(filtro, await filtroEmbarquesPropios(req.user));
-    const embarque = await Embarque.findOne(filtro);
+    const embarque = await Embarque.findOne(filtro)
+      .populate("embarcacionId", "nombre")
+      .populate("rutaId", "idRuta nombre")
+      .populate("almacenId", "nombre")
+      .populate("supervisorId", "nombre");
     if (!embarque) {
       return res.status(404).json({
         success: false,
